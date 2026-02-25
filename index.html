@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RECIST 1.1 — Valutazione Oncologica</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface2: #f0f2f5;
+    --border: #dde1e9;
+    --border2: #c8cdd8;
+    --accent: #1a56db;
+    --accent-light: #e8f0fe;
+    --green: #0d7a4e;
+    --green-bg: #e6f7f0;
+    --red: #c62828;
+    --red-bg: #fdecea;
+    --yellow: #92660a;
+    --yellow-bg: #fff8e1;
+    --blue-bg: #e8f0fe;
+    --text: #1a1d2e;
+    --text2: #5a6278;
+    --text3: #9aa0b4;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+    --shadow: 0 1px 4px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; padding: 28px 32px; }
+
+  /* ── Header ── */
+  .header { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; padding-bottom:18px; border-bottom:2px solid var(--border); }
+  .header-left { display:flex; align-items:center; gap:14px; }
+  .header-icon { width:40px; height:40px; background:var(--accent); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .header-left h1 { font-family:var(--mono); font-size:18px; font-weight:600; color:var(--text); }
+  .header-left p { font-size:12px; color:var(--text2); margin-top:2px; }
+  .badge { background:var(--accent-light); border:1px solid #c0d3f9; border-radius:6px; padding:5px 12px; font-family:var(--mono); font-size:11px; color:var(--accent); font-weight:600; }
+
+  /* ── Summary cards ── */
+  .summary-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:20px; }
+  .summary-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 18px; box-shadow:var(--shadow); }
+  .summary-card .s-label { font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:var(--text3); margin-bottom:8px; }
+  .summary-card .s-value { font-family:var(--mono); font-size:22px; font-weight:600; color:var(--text); }
+  .summary-card .s-sub { font-size:11px; color:var(--text3); margin-top:4px; }
+
+  /* ── Tabs ── */
+  .tabs-row { display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+  .tabs { display:flex; gap:3px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:5px; box-shadow:var(--shadow); }
+  .tab { padding:6px 16px; border-radius:7px; font-family:var(--mono); font-size:12px; cursor:pointer; color:var(--text2); border:none; background:transparent; transition:all 0.18s; font-weight:500; }
+  .tab.active { background:var(--accent); color:#fff; font-weight:600; }
+  .tab:hover:not(.active) { color:var(--text); background:var(--surface2); }
+  .add-tp-btn { background:transparent; border:1.5px dashed var(--border2); border-radius:7px; padding:6px 14px; color:var(--text3); font-family:var(--mono); font-size:12px; cursor:pointer; transition:all 0.18s; }
+  .add-tp-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+  /* ── Table ── */
+  .table-wrap { background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-bottom:18px; box-shadow:var(--shadow); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { background:var(--surface2); padding:10px 14px; font-family:var(--mono); font-size:10px; font-weight:600; letter-spacing:0.07em; color:var(--text2); text-align:left; border-bottom:1px solid var(--border); text-transform:uppercase; }
+  th.accent-header { color:var(--accent); background:var(--accent-light); }
+  th.center { text-align:center; }
+  td { padding:8px 14px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  tr:last-child td { border-bottom:none; }
+  tr.row-alt td { background:#fafbfd; }
+  tr.row-calc td { background:#f7f9ff; }
+  tr.section-label td { font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:0.12em; color:var(--text3); padding:10px 14px 6px; background:var(--bg); border-bottom:1px solid var(--border); font-weight:600; }
+
+  /* ── Inputs ── */
+  .cell-input { width:78px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:5px 8px; color:var(--text); font-family:var(--mono); font-size:13px; outline:none; text-align:center; transition:border-color 0.18s,background 0.18s; }
+  .cell-input:focus { border-color:var(--accent); background:var(--accent-light); }
+  .cell-input.img { width:52px; font-size:11px; }
+  .cell-select { background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:5px 8px; color:var(--text); font-family:var(--sans); font-size:12px; outline:none; cursor:pointer; }
+  .cell-select:focus { border-color:var(--accent); }
+  .desc-input { background:transparent; border:none; border-bottom:1px dashed var(--border2); color:var(--text2); font-family:var(--sans); font-size:12px; font-style:italic; outline:none; width:100%; padding:3px 0; }
+  .desc-input:focus { border-bottom-color:var(--accent); }
+  .desc-input::placeholder { color:var(--text3); }
+  .tp-date-input { background:transparent; border:none; color:var(--accent); font-family:var(--mono); font-size:10px; font-weight:600; outline:none; width:120px; cursor:pointer; display:block; margin:4px auto 0; }
+
+  /* ── Computed ── */
+  .computed { font-family:var(--mono); font-size:13px; font-weight:600; text-align:center; }
+  .na-cell { color:var(--text3); font-family:var(--mono); font-size:11px; text-align:center; }
+  .response-badge { display:inline-block; padding:4px 13px; border-radius:20px; font-family:var(--mono); font-size:12px; font-weight:700; letter-spacing:0.06em; }
+  .resp-CR { background:var(--green-bg); color:var(--green); border:1.5px solid #7bcfaa; }
+  .resp-PR { background:var(--blue-bg); color:var(--accent); border:1.5px solid #92b4f5; }
+  .resp-SD { background:var(--yellow-bg); color:var(--yellow); border:1.5px solid #f5d47a; }
+  .resp-PD { background:var(--red-bg); color:var(--red); border:1.5px solid #f5a0a0; }
+  .resp-NA, .resp-ND { background:var(--surface2); color:var(--text3); border:1px solid var(--border2); }
+  .lesion-num { font-family:var(--mono); font-size:12px; color:var(--text2); white-space:nowrap; }
+  .delta-neg { color:var(--green); font-weight:600; }
+  .delta-pos { color:var(--red); font-weight:600; }
+  .delta-zero { color:var(--text2); }
+
+  /* ── Actions ── */
+  .actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:0; }
+  .btn { padding:9px 20px; border-radius:8px; font-family:var(--mono); font-size:12px; font-weight:600; cursor:pointer; border:none; transition:all 0.18s; }
+  .btn-primary { background:var(--accent); color:#fff; }
+  .btn-primary:hover { background:#1347c0; }
+  .btn-secondary { background:var(--surface); color:var(--text2); border:1px solid var(--border2); }
+  .btn-secondary:hover { color:var(--text); border-color:var(--accent); }
+  .btn-warning { background:var(--surface); color:#a05c00; border:1px solid #f0c060; }
+  .btn-warning:hover { background:var(--yellow-bg); }
+  .btn-danger { background:var(--surface); color:var(--red); border:1px solid #f5a0a0; }
+  .btn-danger:hover { background:var(--red-bg); }
+
+  /* ── Output ── */
+  .output-area { display:none; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:20px; margin-top:16px; box-shadow:var(--shadow); }
+  .output-area.visible { display:block; }
+  .output-area h3 { font-family:var(--mono); font-size:11px; color:var(--accent); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:12px; font-weight:600; }
+  .output-text { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:16px; font-family:var(--mono); font-size:12px; color:var(--text); line-height:1.8; white-space:pre-wrap; user-select:all; }
+
+  /* ── Modal overlay ── */
+  .modal-overlay {
+    display:none; position:fixed; inset:0;
+    background:rgba(10,12,24,0.45); backdrop-filter:blur(3px);
+    z-index:100; align-items:center; justify-content:center;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:16px; padding:28px 32px; width:560px; max-width:96vw;
+    box-shadow:0 8px 40px rgba(0,0,0,0.18);
+    animation: modalIn 0.2s ease;
+  }
+  @keyframes modalIn { from { transform:translateY(12px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+  .modal h2 { font-family:var(--mono); font-size:15px; font-weight:600; margin-bottom:6px; }
+  .modal p { font-size:13px; color:var(--text2); margin-bottom:16px; line-height:1.6; }
+  .modal textarea {
+    width:100%; height:180px; background:var(--bg); border:1px solid var(--border2);
+    border-radius:8px; padding:12px; font-family:var(--mono); font-size:12px;
+    color:var(--text); outline:none; resize:vertical; line-height:1.6;
+    transition:border-color 0.18s;
+  }
+  .modal textarea:focus { border-color:var(--accent); }
+  .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:16px; }
+  .modal-hint { font-size:11px; color:var(--text3); margin-top:8px; font-family:var(--mono); }
+
+  /* ── Confirm dialog ── */
+  .confirm-box {
+    display:none; background:var(--yellow-bg); border:1px solid #f0c060;
+    border-radius:10px; padding:16px 20px; margin-top:16px;
+  }
+  .confirm-box.open { display:block; }
+  .confirm-box p { font-size:13px; color:var(--yellow); margin-bottom:12px; line-height:1.6; }
+  .confirm-box .preview { font-family:var(--mono); font-size:11px; color:var(--text2); background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:10px; margin-bottom:12px; max-height:140px; overflow-y:auto; white-space:pre-wrap; line-height:1.7; }
+  .confirm-box .confirm-actions { display:flex; gap:10px; }
+
+  /* ── Import tabs inside modal ── */
+  .import-tabs { display:flex; gap:3px; background:var(--surface2); border-radius:8px; padding:4px; margin-bottom:16px; }
+  .import-tab { flex:1; padding:7px; border-radius:6px; font-family:var(--mono); font-size:11px; cursor:pointer; color:var(--text2); border:none; background:transparent; transition:all 0.18s; font-weight:500; text-align:center; }
+  .import-tab.active { background:var(--surface); color:var(--accent); font-weight:600; box-shadow:var(--shadow); }
+  .import-pane { display:none; }
+  .import-pane.active { display:block; }
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══════════════════════════════════════════════════════════════ -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">🎯</div>
+    <div>
+      <h1>RECIST 1.1</h1>
+      <p>Valutazione della risposta nei tumori solidi</p>
+    </div>
+  </div>
+  <div class="badge">RECIST v1.1</div>
+</div>
+
+<!-- ═══ SUMMARY CARDS ════════════════════════════════════════════════════════ -->
+<div class="summary-grid">
+  <div class="summary-card">
+    <div class="s-label">SLD Baseline</div>
+    <div class="s-value" id="sum-target">—</div>
+    <div class="s-sub">somma diametri target</div>
+  </div>
+  <div class="summary-card">
+    <div class="s-label">Δ vs Baseline</div>
+    <div class="s-value" id="sum-delta-base">—</div>
+    <div class="s-sub">ultima valutazione</div>
+  </div>
+  <div class="summary-card">
+    <div class="s-label">Δ vs Nadir</div>
+    <div class="s-value" id="sum-delta-nadir">—</div>
+    <div class="s-sub">ultima valutazione</div>
+  </div>
+  <div class="summary-card">
+    <div class="s-label">Risposta attuale</div>
+    <div class="s-value" id="sum-response" style="font-size:15px;padding-top:4px;">
+      <span class="response-badge resp-NA">N/D</span>
+    </div>
+    <div class="s-sub">ultima valutazione</div>
+  </div>
+</div>
+
+<!-- ═══ TABS ══════════════════════════════════════════════════════════════════ -->
+<div class="tabs-row">
+  <div class="tabs" id="tabs-container"></div>
+  <button class="add-tp-btn" onclick="addTimepoint()">+ Aggiungi valutazione</button>
+</div>
+
+<!-- ═══ TABLE ════════════════════════════════════════════════════════════════ -->
+<div class="table-wrap">
+  <table id="recist-table">
+    <thead>
+      <tr>
+        <th style="width:170px;">Parametro</th>
+        <th style="width:160px;">Sede / Descrizione</th>
+        <th id="th-baseline" class="accent-header center">BASELINE<br>
+          <input type="date" class="tp-date-input" onchange="setData('dates','baseline',this.value)"></th>
+        <th id="th-tp1" class="center" style="display:none;"></th>
+        <th id="th-tp2" class="center" style="display:none;"></th>
+        <th id="th-tp3" class="center" style="display:none;"></th>
+      </tr>
+    </thead>
+    <tbody id="table-body"></tbody>
+  </table>
+</div>
+
+<!-- ═══ ACTIONS ══════════════════════════════════════════════════════════════ -->
+<div class="actions">
+  <button class="btn btn-primary" onclick="generateReport()">📋 Genera testo referto</button>
+  <button class="btn btn-warning" onclick="openImportModal()">📥 Importa referto precedente</button>
+  <button class="btn btn-secondary" onclick="saveData()">💾 Salva sessione</button>
+  <button class="btn btn-secondary" onclick="loadData()">📂 Carica sessione</button>
+  <button class="btn btn-danger" onclick="clearAll()">✕ Reset</button>
+</div>
+
+<!-- ═══ CONFIRM BOX (shown after parsing) ════════════════════════════════════ -->
+<div class="confirm-box" id="confirm-box">
+  <p id="confirm-msg">⚠️ Ho trovato i seguenti dati nel testo incollato. Vuoi caricarli e aggiungere una nuova colonna di valutazione?</p>
+  <div class="preview" id="confirm-preview"></div>
+  <div class="confirm-actions">
+    <button class="btn btn-primary" onclick="applyImport()">✓ Conferma e aggiungi valutazione</button>
+    <button class="btn btn-secondary" onclick="cancelImport()">Annulla</button>
+  </div>
+</div>
+
+<!-- ═══ OUTPUT ═══════════════════════════════════════════════════════════════ -->
+<div class="output-area" id="output-area">
+  <h3>Testo pronto per il referto</h3>
+  <div class="output-text" id="output-text"></div>
+  <div style="margin-top:12px;display:flex;gap:10px;align-items:center;">
+    <button class="btn btn-primary" onclick="copyReport()">Copia negli appunti</button>
+    <span id="copy-confirm" style="color:var(--green);font-family:var(--mono);font-size:12px;display:none;">✓ Copiato!</span>
+  </div>
+</div>
+
+<!-- ═══ IMPORT MODAL ══════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="import-modal">
+  <div class="modal">
+    <h2>📥 Importa referto precedente</h2>
+    <p>Incolla il testo copiato da un referto RECIST precedente oppure carica il file JSON di sessione salvato.</p>
+
+    <div class="import-tabs">
+      <button class="import-tab active" onclick="switchImportTab('text')">📋 Incolla testo</button>
+      <button class="import-tab" onclick="switchImportTab('json')">📂 Carica file JSON</button>
+    </div>
+
+    <!-- Pane: testo -->
+    <div class="import-pane active" id="pane-text">
+      <textarea id="import-textarea" placeholder="Incolla qui il testo del referto RECIST precedente...&#10;&#10;Esempio:&#10;VALUTAZIONE RECIST 1.1&#10;────────────────────&#10;LESIONI TARGET:&#10;  Lesione 1 (fegato S6): Baseline 32 mm  |  2ª Val.: 24 mm&#10;..."></textarea>
+      <div class="modal-hint">💡 Il testo deve essere quello generato da questo strumento con "Genera testo referto"</div>
+    </div>
+
+    <!-- Pane: JSON -->
+    <div class="import-pane" id="pane-json">
+      <div style="text-align:center;padding:30px 0;">
+        <div style="font-size:36px;margin-bottom:12px;">📂</div>
+        <p style="margin-bottom:0;">Carica un file <strong>.json</strong> salvato in precedenza con questo strumento.</p>
+        <br>
+        <button class="btn btn-secondary" onclick="loadFromModal()">Scegli file JSON...</button>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeImportModal()">Annulla</button>
+      <button class="btn btn-primary" id="btn-parse" onclick="parseImportedText()">Analizza testo →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+const state = {
+  timepoints: ['baseline'],
+  activeTP: 'baseline',
+  lesions: [
+    {id:'l1',desc:''},{id:'l2',desc:''},{id:'l3',desc:''},
+    {id:'l4',desc:''},{id:'l5',desc:''}
+  ],
+  data: {}
+};
+
+const TP_SHORT = { baseline:'Baseline', tp1:'2ª Val.', tp2:'3ª Val.', tp3:'4ª Val.' };
+const TP_LONG  = { baseline:'BASELINE', tp1:'2ª VALUTAZIONE', tp2:'3ª VALUTAZIONE', tp3:'4ª VALUTAZIONE' };
+const TP_ORDER = ['baseline','tp1','tp2','tp3'];
+
+let pendingImport = null; // holds parsed data waiting for confirmation
+
+function getData(tp, field) {
+  return (state.data[tp] && state.data[tp][field] !== undefined) ? state.data[tp][field] : '';
+}
+function setData(tp, field, value) {
+  if (!state.data[tp]) state.data[tp] = {};
+  state.data[tp][field] = value;
+  recalculate();
+}
+
+// ─── Build Table ──────────────────────────────────────────────────────────────
+function buildTable() {
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = '';
+  const tps = state.timepoints;
+
+  // Lesioni Target
+  const s1 = tbody.insertRow(); s1.className = 'section-label';
+  const s1td = s1.insertCell(); s1td.colSpan = 2 + tps.length;
+  s1td.innerHTML = '🎯 &nbsp;Lesioni Target';
+
+  state.lesions.forEach((l, i) => {
+    const tr = tbody.insertRow();
+    if (i % 2 !== 0) tr.className = 'row-alt';
+    tr.insertCell().innerHTML = `<span class="lesion-num">Lesione ${i+1}</span>`;
+    tr.insertCell().innerHTML = `<input class="desc-input" type="text" placeholder="sede / organo"
+      value="${l.desc}" onchange="state.lesions[${i}].desc=this.value">`;
+    tps.forEach(tp => {
+      const td = tr.insertCell(); td.style.textAlign = 'center';
+      const val = getData(tp, `l${i+1}_size`);
+      const img = getData(tp, `l${i+1}_img`);
+      td.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;gap:5px;">
+        <input class="cell-input" type="number" min="0" step="0.1" placeholder="mm"
+          value="${val}" oninput="setData('${tp}','l${i+1}_size',parseFloat(this.value)||0)">
+        <input class="cell-input img" type="text" placeholder="im."
+          value="${img}" oninput="setData('${tp}','l${i+1}_img',this.value)" title="N° immagine">
+      </div>`;
+    });
+  });
+
+  // SLD
+  const sldRow = tbody.insertRow(); sldRow.className = 'row-calc';
+  sldRow.insertCell().innerHTML = `<span style="font-family:var(--mono);font-size:12px;font-weight:600;">Somma diametri (SLD)</span>`;
+  sldRow.insertCell();
+  tps.forEach(tp => { const td=sldRow.insertCell(); td.className='computed'; td.id=`sld-${tp}`; td.textContent='—'; });
+
+  // % vs baseline
+  const decRow = tbody.insertRow();
+  decRow.insertCell().innerHTML = `<span style="font-family:var(--mono);font-size:11px;color:var(--text2);">% variazione vs <strong>Baseline</strong></span>`;
+  decRow.insertCell();
+  tps.forEach(tp => { const td=decRow.insertCell(); td.className='computed'; td.id=`pct-base-${tp}`; td.innerHTML=tp==='baseline'?'<span class="na-cell">N/A</span>':'—'; });
+
+  // % vs nadir
+  const nadRow = tbody.insertRow();
+  nadRow.insertCell().innerHTML = `<span style="font-family:var(--mono);font-size:11px;color:var(--text2);">% aumento vs <strong>Nadir</strong></span>`;
+  nadRow.insertCell();
+  tps.forEach(tp => { const td=nadRow.insertCell(); td.className='computed'; td.id=`pct-nadir-${tp}`; td.innerHTML=tp==='baseline'?'<span class="na-cell">N/A</span>':'—'; });
+
+  // Non-target
+  const s2 = tbody.insertRow(); s2.className = 'section-label';
+  const s2td = s2.insertCell(); s2td.colSpan = 2 + tps.length; s2td.innerHTML = '📍 &nbsp;Lesioni Non-Target';
+  const ntRow = tbody.insertRow();
+  ntRow.insertCell().innerHTML = `<span style="font-size:12px;">Lesioni non-target</span>`;
+  ntRow.insertCell().innerHTML = `<input class="desc-input" type="text" placeholder="descrizione"
+    value="${getData('meta','nt_desc')}" oninput="setData('meta','nt_desc',this.value)">`;
+  tps.forEach(tp => {
+    const td = ntRow.insertCell(); td.style.textAlign='center';
+    if (tp==='baseline') {
+      const v=getData(tp,'nt_status');
+      td.innerHTML=`<select class="cell-select" onchange="setData('${tp}','nt_status',this.value)">
+        <option value="">—</option>
+        <option value="Presenti" ${v==='Presenti'?'selected':''}>Presenti</option>
+        <option value="Assenti" ${v==='Assenti'?'selected':''}>Assenti</option>
+      </select>`;
+    } else {
+      const v=getData(tp,'nt_status');
+      td.innerHTML=`<select class="cell-select" onchange="setData('${tp}','nt_status',this.value)">
+        <option value="">—</option>
+        <option value="Presenti, invariate" ${v==='Presenti, invariate'?'selected':''}>Presenti, invariate</option>
+        <option value="Presenti, in risposta" ${v==='Presenti, in risposta'?'selected':''}>In risposta parziale</option>
+        <option value="Scomparse (CR)" ${v==='Scomparse (CR)'?'selected':''}>Scomparse (CR)</option>
+        <option value="In progressione" ${v==='In progressione'?'selected':''}>In progressione</option>
+      </select>`;
+    }
+  });
+
+  // Nuove lesioni
+  const s3 = tbody.insertRow(); s3.className = 'section-label';
+  const s3td = s3.insertCell(); s3td.colSpan = 2 + tps.length; s3td.innerHTML = '🆕 &nbsp;Nuove Lesioni';
+  const nlRow = tbody.insertRow();
+  nlRow.insertCell().innerHTML = `<span style="font-size:12px;">Nuove lesioni</span>`;
+  nlRow.insertCell().innerHTML = `<input class="desc-input" type="text" placeholder="sede / descrizione"
+    value="${getData('meta','nl_desc')}" oninput="setData('meta','nl_desc',this.value)">`;
+  tps.forEach(tp => {
+    const td = nlRow.insertCell(); td.style.textAlign='center';
+    if (tp==='baseline') { td.innerHTML=`<span class="na-cell">N/A</span>`; return; }
+    const v=getData(tp,'new_lesion');
+    td.innerHTML=`<select class="cell-select" onchange="setData('${tp}','new_lesion',this.value)">
+      <option value="">—</option>
+      <option value="No" ${v==='No'?'selected':''}>No</option>
+      <option value="Sì" ${v==='Sì'?'selected':''}>Sì</option>
+    </select>`;
+  });
+
+  // Altri rilievi
+  const s4 = tbody.insertRow(); s4.className = 'section-label';
+  const s4td = s4.insertCell(); s4td.colSpan = 2 + tps.length; s4td.innerHTML = '📝 &nbsp;Altri Rilievi';
+  const otherRow = tbody.insertRow();
+  otherRow.insertCell().innerHTML = `<span style="font-size:12px;">Note</span>`;
+  const otd = otherRow.insertCell(); otd.colSpan = 1 + tps.length;
+  otd.innerHTML = `<input class="desc-input" type="text" style="width:100%" placeholder="findings incidentali, note aggiuntive"
+    value="${getData('meta','other')}" oninput="setData('meta','other',this.value)">`;
+
+  // Risposta
+  const s5 = tbody.insertRow(); s5.className = 'section-label';
+  const s5td = s5.insertCell(); s5td.colSpan = 2 + tps.length; s5td.innerHTML = '📊 &nbsp;Risposta Radiologica RECIST 1.1';
+  const respRow = tbody.insertRow(); respRow.className = 'row-calc';
+  respRow.insertCell().innerHTML = `<span style="font-family:var(--mono);font-size:12px;font-weight:600;">Risposta</span>`;
+  respRow.insertCell();
+  tps.forEach(tp => { const td=respRow.insertCell(); td.style.textAlign='center'; td.id=`resp-${tp}`; td.innerHTML=`<span class="response-badge resp-NA">N/D</span>`; });
+
+  recalculate();
+  updateHeaders();
+}
+
+// ─── Recalculate ──────────────────────────────────────────────────────────────
+function recalculate() {
+  const tps = state.timepoints;
+  const slds = {};
+  tps.forEach(tp => {
+    let sum = 0, hasData = false;
+    state.lesions.forEach((l, i) => {
+      const v = getData(tp, `l${i+1}_size`);
+      if (v !== '' && !isNaN(v) && parseFloat(v) > 0) { sum += parseFloat(v); hasData = true; }
+    });
+    slds[tp] = hasData ? sum : null;
+    const el = document.getElementById(`sld-${tp}`);
+    if (el) el.textContent = hasData ? sum.toFixed(1) + ' mm' : '—';
+  });
+
+  const baselineSLD = slds['baseline'];
+  let nadir = baselineSLD;
+  tps.forEach(tp => { if (slds[tp] !== null && slds[tp] < (nadir !== null ? nadir : Infinity)) nadir = slds[tp]; });
+
+  tps.forEach(tp => {
+    if (tp === 'baseline') return;
+    const cur = slds[tp];
+    const elBase = document.getElementById(`pct-base-${tp}`);
+    if (elBase) {
+      if (cur !== null && baselineSLD !== null && baselineSLD > 0) {
+        const pct = ((cur - baselineSLD) / baselineSLD) * 100;
+        const sign = pct >= 0 ? '+' : '';
+        const cls = pct < 0 ? 'delta-neg' : pct === 0 ? 'delta-zero' : 'delta-pos';
+        elBase.innerHTML = `<span class="${cls}">${sign}${pct.toFixed(1)}%</span>`;
+      } else elBase.textContent = '—';
+    }
+    const elNadir = document.getElementById(`pct-nadir-${tp}`);
+    if (elNadir) {
+      if (cur !== null && nadir !== null && nadir > 0) {
+        const pct = ((cur - nadir) / nadir) * 100;
+        const sign = pct >= 0 ? '+' : '';
+        const cls = pct > 0 ? 'delta-pos' : 'delta-neg';
+        elNadir.innerHTML = `<span class="${cls}">${sign}${pct.toFixed(1)}%</span>`;
+      } else elNadir.textContent = '—';
+    }
+    const respEl = document.getElementById(`resp-${tp}`);
+    if (respEl) {
+      const resp = computeResponse(tp, cur, baselineSLD, nadir);
+      respEl.innerHTML = `<span class="response-badge resp-${resp}">${resp}</span>`;
+    }
+  });
+  updateSummary(tps, slds, baselineSLD, nadir);
+}
+
+function computeResponse(tp, cur, baselineSLD, nadir) {
+  const nl = getData(tp, 'new_lesion');
+  const nt = getData(tp, 'nt_status');
+  if (nl === 'Sì') return 'PD';
+  if (cur === null) return 'ND';
+  if (cur === 0 && (!nt || nt === 'Scomparse (CR)' || nt === 'Assenti')) return 'CR';
+  if (!baselineSLD || baselineSLD === 0) return 'ND';
+  const pctBase  = ((cur - baselineSLD) / baselineSLD) * 100;
+  const pctNadir = nadir > 0 ? ((cur - nadir) / nadir) * 100 : 0;
+  if (pctNadir >= 20 && (cur - nadir) >= 5) return 'PD';
+  if (nt === 'In progressione') return 'PD';
+  if (pctBase <= -30) return 'PR';
+  return 'SD';
+}
+
+function updateSummary(tps, slds, baselineSLD, nadir) {
+  document.getElementById('sum-target').textContent = baselineSLD !== null ? baselineSLD.toFixed(1) + ' mm' : '—';
+  const lastTP = tps[tps.length - 1];
+  const lastSLD = slds[lastTP];
+  if (lastTP !== 'baseline' && lastSLD !== null && baselineSLD && baselineSLD > 0) {
+    const pct = ((lastSLD - baselineSLD) / baselineSLD) * 100;
+    const sign = pct >= 0 ? '+' : '';
+    document.getElementById('sum-delta-base').innerHTML = `<span class="${pct<0?'delta-neg':'delta-pos'}">${sign}${pct.toFixed(1)}%</span>`;
+  } else document.getElementById('sum-delta-base').textContent = '—';
+  if (lastTP !== 'baseline' && lastSLD !== null && nadir && nadir > 0) {
+    const pct = ((lastSLD - nadir) / nadir) * 100;
+    const sign = pct >= 0 ? '+' : '';
+    document.getElementById('sum-delta-nadir').innerHTML = `<span class="${pct>0?'delta-pos':'delta-neg'}">${sign}${pct.toFixed(1)}%</span>`;
+  } else document.getElementById('sum-delta-nadir').textContent = '—';
+  if (lastTP !== 'baseline') {
+    const resp = computeResponse(lastTP, lastSLD, baselineSLD, nadir);
+    document.getElementById('sum-response').innerHTML = `<span class="response-badge resp-${resp}">${resp}</span>`;
+  }
+}
+
+// ─── Tabs / Headers ───────────────────────────────────────────────────────────
+function buildTabs() {
+  const c = document.getElementById('tabs-container'); c.innerHTML = '';
+  state.timepoints.forEach(tp => {
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (tp === state.activeTP ? ' active' : '');
+    btn.textContent = TP_SHORT[tp] || tp;
+    btn.onclick = () => { state.activeTP = tp; buildTabs(); };
+    c.appendChild(btn);
+  });
+}
+
+function updateHeaders() {
+  state.timepoints.forEach(tp => {
+    const th = document.getElementById(`th-${tp}`);
+    if (!th) return;
+    th.style.display = '';
+    th.className = (tp === 'baseline' ? 'accent-header ' : '') + 'center';
+    const d = getData('dates', tp) || '';
+    th.innerHTML = `${TP_LONG[tp]}<br><input type="date" class="tp-date-input" value="${d}"
+      onchange="setData('dates','${tp}',this.value)">`;
+  });
+}
+
+function addTimepoint() {
+  const next = TP_ORDER.find(t => !state.timepoints.includes(t));
+  if (!next) { alert('Massimo 4 valutazioni raggiunto.'); return; }
+  state.timepoints.push(next);
+  state.activeTP = next;
+  buildTable(); buildTabs();
+}
+
+// ─── IMPORT MODAL ─────────────────────────────────────────────────────────────
+function openImportModal() {
+  document.getElementById('import-modal').classList.add('open');
+  document.getElementById('import-textarea').value = '';
+  document.getElementById('confirm-box').classList.remove('open');
+  switchImportTab('text');
+}
+function closeImportModal() {
+  document.getElementById('import-modal').classList.remove('open');
+}
+function switchImportTab(tab) {
+  document.querySelectorAll('.import-tab').forEach((el,i) => el.classList.toggle('active', (i===0&&tab==='text')||(i===1&&tab==='json')));
+  document.getElementById('pane-text').classList.toggle('active', tab==='text');
+  document.getElementById('pane-json').classList.toggle('active', tab==='json');
+  document.getElementById('btn-parse').style.display = tab==='text' ? '' : 'none';
+}
+
+// ─── PARSER: testo → state ────────────────────────────────────────────────────
+function parseImportedText() {
+  const raw = document.getElementById('import-textarea').value.trim();
+  if (!raw) { alert('Incolla prima il testo del referto.'); return; }
+
+  // Verifica che sembri un referto RECIST generato da questo tool
+  if (!raw.includes('RECIST 1.1') || !raw.includes('LESIONI TARGET')) {
+    alert('⚠️ Il testo non sembra un referto RECIST generato da questo strumento.\n\nAssicurati di incollare il testo completo generato con "Genera testo referto".');
+    return;
+  }
+
+  const parsed = { timepoints: [], lesions: [], data: {} };
+
+  // ── Lesioni Target ──────────────────────────────────────────────────────────
+  // Linea tipo: "  Lesione 1 (fegato S6): Baseline 32 mm  |  2ª Val.: 24 mm"
+  const targetSection = raw.match(/LESIONI TARGET:([\s\S]*?)(?:\n[A-Z]|\nSOMMA)/);
+  if (targetSection) {
+    const lines = targetSection[1].split('\n').filter(l => l.trim().startsWith('Lesione'));
+    lines.forEach((line, i) => {
+      if (i >= 5) return;
+      // Extract description
+      const descMatch = line.match(/Lesione \d+\s*\(([^)]+)\)/);
+      const desc = descMatch ? descMatch[1].trim() : '';
+      parsed.lesions[i] = { id: `l${i+1}`, desc };
+
+      // Extract measurements: "Baseline 32 mm" or "2ª Val.: 24 mm"
+      const baseMatch = line.match(/Baseline\s+([\d.]+)\s*mm/i);
+      if (baseMatch) {
+        if (!parsed.data['baseline']) parsed.data['baseline'] = {};
+        parsed.data['baseline'][`l${i+1}_size`] = parseFloat(baseMatch[1]);
+        if (!parsed.timepoints.includes('baseline')) parsed.timepoints.push('baseline');
+      }
+
+      const followMatches = [...line.matchAll(/(\dª\s*Val\.)\s*:\s*([\d.]+)\s*mm/g)];
+      followMatches.forEach(m => {
+        const tpKey = labelToKey(m[1].trim());
+        if (!tpKey) return;
+        if (!parsed.data[tpKey]) parsed.data[tpKey] = {};
+        parsed.data[tpKey][`l${i+1}_size`] = parseFloat(m[2]);
+        if (!parsed.timepoints.includes(tpKey)) parsed.timepoints.push(tpKey);
+      });
+    });
+  }
+
+  // Fill missing lesions
+  while (parsed.lesions.length < 5) parsed.lesions.push({ id: `l${parsed.lesions.length+1}`, desc: '' });
+
+  // Sort timepoints
+  parsed.timepoints.sort((a,b) => TP_ORDER.indexOf(a) - TP_ORDER.indexOf(b));
+
+  // ── Dates ───────────────────────────────────────────────────────────────────
+  // Linea tipo: "  Baseline [15/01/2025]: 180.0 mm"
+  const sldSection = raw.match(/SOMMA DIAMETRI[\s\S]*?(?:\n[A-Z])/);
+  if (sldSection) {
+    const sldLines = sldSection[0].split('\n');
+    sldLines.forEach(line => {
+      const dm = line.match(/(Baseline|[234]ª Val\.)\s*\[(\d{2}\/\d{2}\/\d{4})\]/);
+      if (dm) {
+        const tpKey = dm[1] === 'Baseline' ? 'baseline' : labelToKey(dm[1]);
+        if (tpKey) {
+          if (!parsed.data['dates']) parsed.data['dates'] = {};
+          // Convert dd/mm/yyyy → yyyy-mm-dd
+          const parts = dm[2].split('/');
+          parsed.data['dates'][tpKey] = `${parts[2]}-${parts[1]}-${parts[0]}`;
+        }
+      }
+    });
+  }
+
+  // ── Non-target ──────────────────────────────────────────────────────────────
+  const ntSection = raw.match(/LESIONI NON-TARGET:([\s\S]*?)(?:\n[A-Z])/);
+  if (ntSection) {
+    const ntLines = ntSection[1].split('\n').filter(l => /^\s+(Baseline|[234]ª Val\.)/.test(l));
+    ntLines.forEach(line => {
+      const m = line.match(/^\s+(Baseline|[234]ª Val\.)\s*:\s*(.+)/);
+      if (m) {
+        const tpKey = m[1].trim() === 'Baseline' ? 'baseline' : labelToKey(m[1].trim());
+        if (tpKey) {
+          if (!parsed.data[tpKey]) parsed.data[tpKey] = {};
+          parsed.data[tpKey]['nt_status'] = m[2].trim();
+        }
+      }
+      const descLine = line.match(/Descrizione:\s*(.+)/);
+      if (descLine) { if (!parsed.data['meta']) parsed.data['meta'] = {}; parsed.data['meta']['nt_desc'] = descLine[1].trim(); }
+    });
+  }
+
+  // ── Nuove lesioni ───────────────────────────────────────────────────────────
+  const nlSection = raw.match(/NUOVE LESIONI:([\s\S]*?)(?:\n[A-Z])/);
+  if (nlSection) {
+    const nlLines = nlSection[1].split('\n').filter(l => /^\s+[234]ª Val\./.test(l));
+    nlLines.forEach(line => {
+      const m = line.match(/^\s+([234]ª Val\.)\s*:\s*(.+)/);
+      if (m) {
+        const tpKey = labelToKey(m[1].trim());
+        if (tpKey) {
+          if (!parsed.data[tpKey]) parsed.data[tpKey] = {};
+          parsed.data[tpKey]['new_lesion'] = m[2].trim();
+        }
+      }
+    });
+  }
+
+  // ── Altri rilievi ───────────────────────────────────────────────────────────
+  const altriMatch = raw.match(/ALTRI RILIEVI:\s*(.+)/);
+  if (altriMatch) {
+    if (!parsed.data['meta']) parsed.data['meta'] = {};
+    parsed.data['meta']['other'] = altriMatch[1].trim();
+  }
+
+  // Validate: almeno baseline con una lesione
+  if (!parsed.timepoints.includes('baseline') || !parsed.data['baseline']) {
+    alert('⚠️ Non sono riuscito a trovare dati di baseline nel testo. Controlla di aver incollato il testo corretto.');
+    return;
+  }
+
+  // Build preview
+  let preview = `Valutazioni trovate: ${parsed.timepoints.map(t => TP_SHORT[t]).join(', ')}\n\n`;
+  preview += 'LESIONI TARGET:\n';
+  parsed.lesions.forEach((l, i) => {
+    const bSize = parsed.data['baseline'] && parsed.data['baseline'][`l${i+1}_size`];
+    if (!bSize) return;
+    let row = `  Lesione ${i+1}`;
+    if (l.desc) row += ` (${l.desc})`;
+    row += `:  Baseline ${bSize} mm`;
+    parsed.timepoints.slice(1).forEach(tp => {
+      const sz = parsed.data[tp] && parsed.data[tp][`l${i+1}_size`];
+      if (sz) row += `  |  ${TP_SHORT[tp]}: ${sz} mm`;
+    });
+    preview += row + '\n';
+  });
+  preview += `\nNuova valutazione che verrà aggiunta: ${TP_SHORT[TP_ORDER.find(t => !parsed.timepoints.includes(t))] || 'nessuna (già 4)'}`;
+
+  pendingImport = parsed;
+  closeImportModal();
+
+  document.getElementById('confirm-preview').textContent = preview;
+  document.getElementById('confirm-box').classList.add('open');
+  document.getElementById('confirm-box').scrollIntoView({ behavior: 'smooth' });
+}
+
+function labelToKey(label) {
+  const map = { '2ª Val.': 'tp1', '3ª Val.': 'tp2', '4ª Val.': 'tp3' };
+  // normalize spaces
+  const norm = label.replace(/\s+/g,' ').trim();
+  return map[norm] || null;
+}
+
+function applyImport() {
+  if (!pendingImport) return;
+
+  // Merge state
+  state.timepoints = [...pendingImport.timepoints];
+  state.lesions    = pendingImport.lesions;
+  state.data       = JSON.parse(JSON.stringify(pendingImport.data));
+
+  // Add new timepoint for current session
+  const next = TP_ORDER.find(t => !state.timepoints.includes(t));
+  if (next) {
+    state.timepoints.push(next);
+    state.activeTP = next;
+  } else {
+    state.activeTP = state.timepoints[state.timepoints.length - 1];
+    alert('Attenzione: sono già presenti 4 valutazioni, nessuna nuova colonna aggiunta.');
+  }
+
+  pendingImport = null;
+  document.getElementById('confirm-box').classList.remove('open');
+  buildTable();
+  buildTabs();
+}
+
+function cancelImport() {
+  pendingImport = null;
+  document.getElementById('confirm-box').classList.remove('open');
+}
+
+// ─── JSON load from modal ─────────────────────────────────────────────────────
+function loadFromModal() {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = '.json';
+  input.onchange = e => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const payload = JSON.parse(ev.target.result);
+        Object.assign(state, payload.state);
+        closeImportModal();
+        buildTable(); buildTabs();
+      } catch { alert('File JSON non valido'); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+// ─── Generate Report ──────────────────────────────────────────────────────────
+function generateReport() {
+  const tps = state.timepoints;
+  const lines = [];
+  lines.push('VALUTAZIONE RECIST 1.1');
+  lines.push('─'.repeat(60));
+  lines.push('');
+
+  lines.push('LESIONI TARGET:');
+  state.lesions.forEach((l, i) => {
+    const bSize = getData('baseline', `l${i+1}_size`);
+    if (!bSize) return;
+    let row = `  Lesione ${i+1}`;
+    if (l.desc) row += ` (${l.desc})`;
+    row += `:  Baseline ${bSize} mm`;
+    tps.slice(1).forEach(tp => {
+      const sz = getData(tp, `l${i+1}_size`);
+      if (sz !== '') row += `  |  ${TP_SHORT[tp]}: ${sz} mm`;
+    });
+    lines.push(row);
+  });
+  lines.push('');
+
+  lines.push('SOMMA DIAMETRI (SLD):');
+  tps.forEach(tp => {
+    const el = document.getElementById(`sld-${tp}`);
+    const d = getData('dates', tp);
+    const dStr = d ? ` [${formatDate(d)}]` : '';
+    if (el) lines.push(`  ${TP_SHORT[tp]}${dStr}: ${el.textContent}`);
+  });
+  lines.push('');
+
+  lines.push('VARIAZIONE SLD:');
+  tps.slice(1).forEach(tp => {
+    const b = document.getElementById(`pct-base-${tp}`);
+    const n = document.getElementById(`pct-nadir-${tp}`);
+    if (b && n) lines.push(`  ${TP_SHORT[tp]}:  vs Baseline: ${b.textContent.trim()}  |  vs Nadir: ${n.textContent.trim()}`);
+  });
+  lines.push('');
+
+  lines.push('LESIONI NON-TARGET:');
+  tps.forEach(tp => { const s=getData(tp,'nt_status'); if(s) lines.push(`  ${TP_SHORT[tp]}: ${s}`); });
+  const ntDesc = getData('meta','nt_desc');
+  if (ntDesc) lines.push(`  Descrizione: ${ntDesc}`);
+  lines.push('');
+
+  lines.push('NUOVE LESIONI:');
+  tps.slice(1).forEach(tp => { const nl=getData(tp,'new_lesion'); if(nl) lines.push(`  ${TP_SHORT[tp]}: ${nl}`); });
+  const nlDesc = getData('meta','nl_desc');
+  if (nlDesc) lines.push(`  Note: ${nlDesc}`);
+  lines.push('');
+
+  const other = getData('meta','other');
+  if (other) { lines.push(`ALTRI RILIEVI: ${other}`); lines.push(''); }
+
+  lines.push('RISPOSTA RADIOLOGICA RECIST 1.1:');
+  tps.slice(1).forEach(tp => {
+    const el = document.getElementById(`resp-${tp}`);
+    if (el) {
+      const r = el.querySelector('.response-badge')?.textContent || 'N/D';
+      const d = getData('dates', tp);
+      const dStr = d ? ` [${formatDate(d)}]` : '';
+      lines.push(`  ${TP_SHORT[tp]}${dStr}: ${r}`);
+    }
+  });
+
+  document.getElementById('output-text').textContent = lines.join('\n');
+  const area = document.getElementById('output-area');
+  area.classList.add('visible');
+  area.scrollIntoView({ behavior: 'smooth' });
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  const p = d.split('-');
+  return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : d;
+}
+
+function copyReport() {
+  navigator.clipboard.writeText(document.getElementById('output-text').textContent).then(() => {
+    const c = document.getElementById('copy-confirm');
+    c.style.display = 'inline';
+    setTimeout(() => c.style.display = 'none', 2000);
+  });
+}
+
+// ─── Save / Load ──────────────────────────────────────────────────────────────
+function saveData() {
+  const blob = new Blob([JSON.stringify({state})], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `recist_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function loadData() {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = '.json';
+  input.onchange = e => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const payload = JSON.parse(ev.target.result);
+        Object.assign(state, payload.state);
+        buildTable(); buildTabs();
+      } catch { alert('File non valido'); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function clearAll() {
+  if (!confirm('Cancellare tutti i dati?')) return;
+  state.timepoints = ['baseline'];
+  state.activeTP = 'baseline';
+  state.lesions = [{id:'l1',desc:''},{id:'l2',desc:''},{id:'l3',desc:''},{id:'l4',desc:''},{id:'l5',desc:''}];
+  state.data = {};
+  pendingImport = null;
+  document.getElementById('confirm-box').classList.remove('open');
+  buildTable(); buildTabs();
+  document.getElementById('output-area').classList.remove('visible');
+}
+
+// Close modal on overlay click
+document.getElementById('import-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeImportModal();
+});
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+buildTable();
+buildTabs();
+</script>
+</body>
+</html>
